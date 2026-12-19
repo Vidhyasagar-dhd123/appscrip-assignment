@@ -15,6 +15,15 @@ class Settings(BaseSettings):
 
     database_url: str = "postgresql+asyncpg://frostwatch:frostwatch_dev_password@postgres:5432/frostwatch"
     redis_url: str = "redis://redis:6379/0"
+    redis_stream_key: str = "frostwatch:events"
+    redis_consumer_group: str = "frostwatch-event-workers"
+    redis_dlq_stream_key: str = "frostwatch:events:dlq"
+    redis_pubsub_channel: str = "frostwatch:live_updates"
+    redis_idempotency_ttl_seconds: int = 86400
+    worker_reclaim_idle_ms: int = 30000
+    worker_max_retries: int = 3
+    notification_stub_fail: bool = False
+    event_batch_max_size: int = 500
 
     model_config = SettingsConfigDict(
         env_file=".env",

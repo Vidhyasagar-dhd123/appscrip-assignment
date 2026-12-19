@@ -5,12 +5,20 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 import structlog
 
+from app.api.dashboard import router as dashboard_router
 from app.api.devices import router as devices_router
+from app.api.events import router as events_router
 from app.api.health import router as health_router
+from app.api.incidents import router as incidents_router
+from app.api.operators import router as operators_router
+from app.api.rules import router as rules_router
+from app.api.websocket import router as websocket_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
 from app.infrastructure.database import close_db
 from app.infrastructure.redis_streams import close_redis, get_redis_client
+from app.infrastructure.websocket_broker import ws_manager
+from app.services.auto_simulator import auto_simulator
 
 settings = get_settings()
 configure_logging(settings.log_level)
@@ -21,10 +29,13 @@ logger = structlog.get_logger(__name__)
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Initialize shared clients on startup and close them cleanly on shutdown."""
     get_redis_client()
+    await ws_manager.start_redis_listener()
     logger.info("api_startup_complete", app_env=settings.app_env)
     try:
         yield
     finally:
+        await auto_simulator.stop()
+        await ws_manager.stop_redis_listener()
         await close_redis()
         await close_db()
         logger.info("api_shutdown_complete")
@@ -63,6 +74,12 @@ async def correlation_id_middleware(request: Request, call_next) -> Response:
 
 app.include_router(health_router)
 app.include_router(devices_router)
+app.include_router(events_router)
+app.include_router(operators_router)
+app.include_router(rules_router)
+app.include_router(incidents_router)
+app.include_router(dashboard_router)
+app.include_router(websocket_router)
 
 
 @app.get("/")

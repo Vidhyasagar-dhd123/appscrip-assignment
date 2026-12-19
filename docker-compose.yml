@@ -52,6 +52,52 @@ services:
       timeout: 5s
       retries: 3
 
+  event-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: frostwatch-event-worker
+    command: ["python", "-m", "app.workers.event_worker"]
+    env_file:
+      - .env.example
+    volumes:
+      - ./backend:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
+  notification-worker:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: frostwatch-notification-worker
+    command: ["python", "-m", "app.workers.notification_worker"]
+    env_file:
+      - .env.example
+    volumes:
+      - ./backend:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  device-monitor:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: frostwatch-device-monitor
+    command: ["python", "-m", "app.workers.device_monitor"]
+    env_file:
+      - .env.example
+    volumes:
+      - ./backend:/app
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+
   frontend:
     build:
       context: ./frontend

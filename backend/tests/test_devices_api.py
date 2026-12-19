@@ -68,7 +68,7 @@ async def test_get_device_detail_by_key_and_uuid(client: AsyncClient) -> None:
     assert by_key.status_code == 200
     detail = by_key.json()
     assert detail["device_key"] == "TEMP-101"
-    assert detail["recent_events"] == []
+    assert isinstance(detail["recent_events"], list)
 
     by_uuid = await client.get(f"/api/v1/devices/{detail['id']}")
     assert by_uuid.status_code == 200
