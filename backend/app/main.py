@@ -5,6 +5,7 @@ from fastapi import FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 import structlog
 
+from app.api.devices import router as devices_router
 from app.api.health import router as health_router
 from app.core.config import get_settings
 from app.core.logging import configure_logging
@@ -61,6 +62,7 @@ async def correlation_id_middleware(request: Request, call_next) -> Response:
 
 
 app.include_router(health_router)
+app.include_router(devices_router)
 
 
 @app.get("/")
