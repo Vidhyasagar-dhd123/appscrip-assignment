@@ -1,6 +1,7 @@
 from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
+from app.core.config import Settings
 from app.main import app
 
 client = TestClient(app)
@@ -53,3 +54,11 @@ def test_health_ready_degraded_when_redis_down() -> None:
     assert body["status"] == "degraded"
     assert body["dependencies"]["postgres"]["status"] == "ok"
     assert body["dependencies"]["redis"]["status"] == "error"
+
+
+def test_database_url_normalization_for_cloud_providers() -> None:
+    s1 = Settings(database_url="postgres://user:pass@host:5432/db?sslmode=require")
+    assert s1.database_url == "postgresql+asyncpg://user:pass@host:5432/db?ssl=require"
+
+    s2 = Settings(database_url="postgresql://user:pass@host:5432/db")
+    assert s2.database_url == "postgresql+asyncpg://user:pass@host:5432/db"

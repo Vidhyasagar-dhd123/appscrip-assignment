@@ -1,3 +1,4 @@
+import asyncio
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 import uuid
@@ -19,6 +20,9 @@ from app.infrastructure.database import close_db
 from app.infrastructure.redis_streams import close_redis, get_redis_client
 from app.infrastructure.websocket_broker import ws_manager
 from app.services.auto_simulator import auto_simulator
+from app.workers.device_monitor import run_forever as run_device_monitor
+from app.workers.event_worker import EventWorker
+from app.workers.notification_worker import run_forever as run_notification_worker
 
 settings = get_settings()
 configure_logging(settings.log_level)
@@ -30,10 +34,30 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     """Initialize shared clients on startup and close them cleanly on shutdown."""
     get_redis_client()
     await ws_manager.start_redis_listener()
+
+    embedded_tasks: list[asyncio.Task] = []
+    if settings.run_embedded_workers:
+        event_worker = EventWorker()
+        embedded_tasks.extend(
+            [
+                asyncio.create_task(event_worker.run_forever()),
+                asyncio.create_task(run_notification_worker()),
+                asyncio.create_task(run_device_monitor()),
+            ]
+        )
+        logger.info("embedded_workers_started", count=len(embedded_tasks))
+
     logger.info("api_startup_complete", app_env=settings.app_env)
     try:
         yield
     finally:
+        for task in embedded_tasks:
+            task.cancel()
+        for task in embedded_tasks:
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
         await auto_simulator.stop()
         await ws_manager.stop_redis_listener()
         await close_redis()

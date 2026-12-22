@@ -123,3 +123,29 @@ npm run build
 - **Queue & Worker Metrics (`/api/v1/operations/queue`):** Alert on growing `stream_length`, high `pending_count` (indicates worker crash/lag), or `dlq_length > 0` (malformed/failing events).
 - **Notification Visibility (`/api/v1/operations/notifications`):** Alert on `status = 'failed'` or rising `attempts` so external provider outages are caught without losing incidents.
 - **Structured Logs:** JSON logs include `correlation_id` (`X-Correlation-ID`), `stream_id`, `event_id`, and `incident_id` for end-to-end request-to-incident tracing.
+
+---
+
+## 6. 15-Minute Free Cloud Deployment Guide
+
+FrostWatch is ready to deploy on free tiers with two built-in cloud adaptations:
+1. **`DATABASE_URL` auto-normalization** ([config.py](file:///c:/Coding%20Files/files/New%20folder/appscrip-assignment/backend/app/core/config.py)): Automatically converts `postgres://` or `postgresql://` (and `sslmode=require`) from Render/Neon/Supabase into `postgresql+asyncpg://`.
+2. **Embedded Workers Mode (`RUN_EMBEDDED_WORKERS=true`)** ([main.py](file:///c:/Coding%20Files/files/New%20folder/appscrip-assignment/backend/app/main.py)): Runs `event-worker`, `notification-worker`, and `device-monitor` as background tasks inside a single free-tier API container when separate worker containers aren't available.
+
+### Option A: Render 1-Click Blueprint (~10 minutes, $0)
+1. Push this repository to GitHub/GitLab.
+2. In [Render](https://dashboard.render.com/), click **New +** -> **Blueprint** and select your repo (it reads [render.yaml](file:///c:/Coding%20Files/files/New%20folder/appscrip-assignment/render.yaml)).
+3. Render provisions `frostwatch-db` (free Postgres), `frostwatch-redis` (free Key Value/Redis), `frostwatch-api` (runs `alembic upgrade head && python -m app.seed` automatically via `preDeployCommand`), and `frostwatch-frontend` (Static Site with SPA rewrite).
+4. Once `frostwatch-api` is live, copy its URL (e.g., `https://frostwatch-api-xxxx.onrender.com`), update `VITE_API_BASE_URL` and `VITE_WS_URL` (`wss://...`) on `frostwatch-frontend` if Render added a random suffix, and trigger a manual static site redeploy.
+
+### Option B: Vercel (Frontend) + Render (API) + Neon (Postgres) + Upstash (Redis) (~15 minutes, $0)
+1. **Postgres (Neon):** Create a free project on [neon.tech](https://neon.tech) and copy the connection string (`postgresql://...`).
+2. **Redis (Upstash):** Create a free Redis database on [upstash.com](https://upstash.com) and copy the `rediss://...` URL.
+3. **Backend (Render Free Web Service):**
+   - Connect your repo, set **Root Directory** to `backend`, **Runtime** to `Docker` (or `Python 3` with `pip install -r requirements.txt` and start command `alembic upgrade head && python -m app.seed && uvicorn app.main:app --host 0.0.0.0 --port $PORT`).
+   - Set env vars: `DATABASE_URL=<neon-url>`, `REDIS_URL=<upstash-url>`, `RUN_EMBEDDED_WORKERS=true`, `CORS_ORIGINS=https://<your-vercel-app>.vercel.app`.
+4. **Frontend (Vercel):**
+   - Import the repo on [vercel.com](https://vercel.com), set **Root Directory** to `frontend` ([vercel.json](file:///c:/Coding%20Files/files/New%20folder/appscrip-assignment/frontend/vercel.json) handles SPA routing).
+   - Set env vars: `VITE_API_BASE_URL=https://<your-render-api>.onrender.com` and `VITE_WS_URL=wss://<your-render-api>.onrender.com/ws/operations`.
+   - Deploy and open `/devices`, `/dashboard`, and `/simulator`.
+
