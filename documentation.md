@@ -135,7 +135,7 @@ FrostWatch is ready to deploy on free tiers with two built-in cloud adaptations:
 ### Option A: Render 1-Click Blueprint (~10 minutes, $0)
 1. Push this repository to GitHub/GitLab.
 2. In [Render](https://dashboard.render.com/), click **New +** -> **Blueprint** and select your repo (it reads [render.yaml](file:///c:/Coding%20Files/files/New%20folder/appscrip-assignment/render.yaml)).
-3. Render provisions `frostwatch-db` (free Postgres), `frostwatch-redis` (free Key Value/Redis), `frostwatch-api` (runs `alembic upgrade head && python -m app.seed` automatically via `preDeployCommand`), and `frostwatch-frontend` (Static Site with SPA rewrite).
+3. Render provisions `frostwatch-db` (free Postgres), `frostwatch-redis` (free Key Value/Redis), `frostwatch-api` (runs `alembic upgrade head && python -m app.seed` at container startup via `dockerCommand`), and `frostwatch-frontend` (Static Site with SPA rewrite).
 4. Once `frostwatch-api` is live, copy its URL (e.g., `https://frostwatch-api-xxxx.onrender.com`), update `VITE_API_BASE_URL` and `VITE_WS_URL` (`wss://...`) on `frostwatch-frontend` if Render added a random suffix, and trigger a manual static site redeploy.
 
 ### Option B: Vercel (Frontend) + Render (API) + Neon (Postgres) + Upstash (Redis) (~15 minutes, $0)
