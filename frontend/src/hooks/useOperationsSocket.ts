@@ -10,7 +10,11 @@ export interface LiveUpdateMessage {
   data: Record<string, unknown>
 }
 
-const WS_BASE_URL = import.meta.env.VITE_WS_URL || 'ws://localhost:8000/ws/operations'
+const WS_BASE_URL =
+  import.meta.env.VITE_WS_URL ||
+  (import.meta.env.VITE_API_HOST
+    ? `wss://${import.meta.env.VITE_API_HOST}/ws/operations`
+    : 'ws://localhost:8000/ws/operations')
 
 export function useOperationsSocket() {
   const qc = useQueryClient()

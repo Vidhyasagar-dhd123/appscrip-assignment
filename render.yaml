@@ -47,7 +47,8 @@ services:
         source: /*
         destination: /index.html
     envVars:
-      - key: VITE_API_BASE_URL
-        value: https://frostwatch-api.onrender.com
-      - key: VITE_WS_URL
-        value: wss://frostwatch-api.onrender.com/ws/operations
+      - key: VITE_API_HOST
+        fromService:
+          type: web
+          name: frostwatch-api
+          property: host
